@@ -16,6 +16,7 @@ Volleyball stats app for CS Hammam-Lif. You record the match on the phone, and t
 - League club logos are shown next to the team names.
 - The AI report is written in the app language (French, Arabic or English).
 - Start screen, club green colours, and Lucide icons.
+- Step-by-step guide on first start (French, Arabic, English). Open it again from Settings.
 
 ## Folders
 

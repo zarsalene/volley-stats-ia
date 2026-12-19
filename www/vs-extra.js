@@ -481,3 +481,176 @@
     window.__vsPdf(playerHtml(pl.id), name, V.H, V.f());
   });
 })();
+
+/* ---------- 7. Guide on first start ----------
+   Opens once after the first install (and once after the update to 1.1.x).
+   Settings has a button to open it again. */
+(function () {
+  'use strict';
+
+  var KEY = 'vsGuideDone';
+
+  var UI = {
+    fr: { skip: 'Passer', back: 'Retour', next: 'Suivant', start: 'Commencer', open: 'Guide d’utilisation', step: 'Étape {n} sur {t}' },
+    ar: { skip: 'تخطي', back: 'رجوع', next: 'التالي', start: 'ابدأ', open: 'دليل الاستخدام', step: 'الخطوة {n} من {t}' },
+    en: { skip: 'Skip', back: 'Back', next: 'Next', start: 'Start', open: 'User guide', step: 'Step {n} of {t}' }
+  };
+
+  // icon: key of window.__vsIcons.L or .tt
+  var STEPS = {
+    fr: [
+      { icon: 'ball', title: 'Bienvenue dans Volley Stats IA',
+        lines: ['Notez chaque action du match sur le téléphone.', 'L’application calcule les statistiques et écrit le rapport.', 'Tout reste sur le téléphone. Internet n’est pas nécessaire.', 'Choisissez d’abord votre langue :'], lang: true },
+      { icon: 'team', title: '1. Préparez votre équipe',
+        lines: ['Ouvrez l’onglet « Équipe » en bas.', 'Touchez + pour ajouter un joueur : nom, numéro et poste.', 'Touchez un joueur pour le modifier.', 'Dans « Réglages », changez le nom et le logo de l’équipe.'] },
+      { icon: 'plus', title: '2. Créez un match',
+        lines: ['Sur l’accueil, touchez « Nouveau match ».', 'Cherchez l’adversaire. Les clubs de la ligue ont leur logo.', 'Choisissez le format (3 ou 5 sets) et l’équipe qui sert.', 'Gardez seulement les joueurs présents, puis touchez « Commencer ».'] },
+      { icon: 'swap', title: '3. Placez les 6 joueurs sur le terrain',
+        lines: ['Touchez une place vide, puis un joueur en dessous.', 'Les places suivent les positions 1 à 6 du volley.', 'Touchez deux places pour échanger deux joueurs.', 'Touchez « Terminé » quand les 6 places sont prises.'] },
+      { icon: 'A', title: '4. Notez une action',
+        lines: ['Touchez le joueur sur le terrain.', 'Choisissez le geste : Service, Réception, Attaque, Contre, Défense ou Passe.', 'Choisissez le résultat (voir ci-dessous).', 'Le score change tout seul.'], codes: ['parfait ou point', 'bon', 'faible', 'contré ou renvoyé', 'faute'] },
+      { icon: 'undo', title: '5. Les boutons rapides',
+        lines: ['« +1 Faute adverse » : l’adversaire fait une faute.', '« +1 Point adverse » : l’adversaire marque sans action de notre joueur.', 'La flèche annule la dernière action.', 'Touchez une ligne de l’historique pour la supprimer.'] },
+      { icon: 'rotate', title: '6. Rotation et changements',
+        lines: ['Quand nous reprenons le service, l’équipe tourne toute seule.', 'Le bouton « Rotation » corrige la rotation si besoin.', 'Changement : touchez le joueur qui sort, puis « Changer », puis le remplaçant.', 'Chaque set garde sa composition. Le set suivant reprend la dernière.'] },
+      { icon: 'chart', title: '7. Statistiques et rapport',
+        lines: ['L’onglet « Stats » montre les chiffres par set et par joueur.', 'L’onglet « Rapport » montre le résumé, les points forts et les points faibles.', '« Télécharger le PDF » crée le rapport du match.', 'Dans le menu de partage, choisissez WhatsApp pour l’envoyer.'] },
+      { icon: 'share', title: '8. Rapport par joueur',
+        lines: ['Ouvrez « Saison » et touchez un joueur.', 'Ou ouvrez la fiche du joueur dans « Équipe » et touchez « Rapport PDF ».', 'Le PDF montre la saison, chaque geste et chaque match.'] },
+      { icon: 'spark', title: '9. Analyse par IA',
+        lines: ['Dans « Réglages », téléchargez le modèle IA une seule fois (environ 400 Mo, en Wi-Fi).', 'Ensuite, dans « Rapport », touchez « Utiliser l’IA ».', 'L’IA écrit un court rapport d’entraîneur dans la langue de l’application.', 'Elle fonctionne sans internet.'] },
+      { icon: 'cog', title: 'C’est prêt',
+        lines: ['Pensez à « Exporter les données » dans « Réglages » pour garder une copie.', 'Ce guide reste disponible dans « Réglages ».', 'Bon match !'] }
+    ],
+    ar: [
+      { icon: 'ball', title: 'مرحبًا بك في Volley Stats IA',
+        lines: ['سجّل كل حركة في المباراة على الهاتف.', 'يحسب التطبيق الإحصائيات ويكتب التقرير.', 'كل البيانات تبقى على الهاتف. لا حاجة إلى الإنترنت.', 'اختر لغتك أولًا:'], lang: true },
+      { icon: 'team', title: '1. جهّز فريقك',
+        lines: ['افتح تبويب «الفريق» في الأسفل.', 'المس + لإضافة لاعب: الاسم والرقم والمركز.', 'المس لاعبًا لتعديله.', 'من «الإعدادات» غيّر اسم الفريق وشعاره.'] },
+      { icon: 'plus', title: '2. أنشئ مباراة',
+        lines: ['في الصفحة الرئيسية المس «مباراة جديدة».', 'ابحث عن المنافس. أندية البطولة لها شعارها.', 'اختر النظام (3 أو 5 أشواط) والفريق الذي يرسل أولًا.', 'أبقِ اللاعبين الحاضرين فقط، ثم المس «ابدأ».'] },
+      { icon: 'swap', title: '3. ضع اللاعبين الستة في الملعب',
+        lines: ['المس مركزًا فارغًا، ثم لاعبًا من القائمة تحته.', 'المراكز تتبع أرقام 1 إلى 6 في الكرة الطائرة.', 'المس مركزين لتبديل لاعبين.', 'المس «تم» عندما تمتلئ المراكز الستة.'] },
+      { icon: 'A', title: '4. سجّل حركة',
+        lines: ['المس اللاعب في الملعب.', 'اختر المهارة: إرسال، استقبال، هجوم، صد، دفاع أو تمرير.', 'اختر النتيجة (انظر أدناه).', 'تتغير النتيجة تلقائيًا.'], codes: ['مثالي أو نقطة', 'جيد', 'ضعيف', 'مصدود أو مردود', 'خطأ'] },
+      { icon: 'undo', title: '5. الأزرار السريعة',
+        lines: ['«+1 خطأ المنافس»: المنافس ارتكب خطأ.', '«+1 نقطة للمنافس»: المنافس سجّل دون حركة من لاعبنا.', 'السهم يلغي آخر حركة.', 'المس سطرًا في السجل لحذفه.'] },
+      { icon: 'rotate', title: '6. الدوران والتبديلات',
+        lines: ['عندما نستعيد الإرسال يدور الفريق تلقائيًا.', 'زر «دوران» يصحح الدوران عند الحاجة.', 'التبديل: المس اللاعب الخارج، ثم «تبديل»، ثم البديل.', 'لكل شوط تشكيلته. الشوط التالي يبدأ بآخر تشكيلة.'] },
+      { icon: 'chart', title: '7. الإحصائيات والتقرير',
+        lines: ['تبويب «الإحصائيات» يعرض الأرقام لكل شوط ولكل لاعب.', 'تبويب «التقرير» يعرض الملخص ونقاط القوة ونقاط الضعف.', '«تحميل التقرير PDF» ينشئ تقرير المباراة.', 'في قائمة المشاركة اختر واتساب لإرساله.'] },
+      { icon: 'share', title: '8. تقرير لكل لاعب',
+        lines: ['افتح «الموسم» والمس لاعبًا.', 'أو افتح بطاقة اللاعب في «الفريق» والمس «تقرير PDF».', 'يعرض الملف الموسم وكل مهارة وكل مباراة.'] },
+      { icon: 'spark', title: '9. التحليل بالذكاء الاصطناعي',
+        lines: ['من «الإعدادات» حمّل نموذج الذكاء الاصطناعي مرة واحدة (حوالي 400 ميغابايت، عبر Wi-Fi).', 'بعد ذلك، في «التقرير»، المس «استخدم الذكاء الاصطناعي».', 'يكتب تقريرًا قصيرًا للمدرب بلغة التطبيق.', 'يعمل بدون إنترنت.'] },
+      { icon: 'cog', title: 'كل شيء جاهز',
+        lines: ['استعمل «تصدير البيانات» في «الإعدادات» للاحتفاظ بنسخة.', 'هذا الدليل موجود دائمًا في «الإعدادات».', 'مباراة موفقة!'] }
+    ],
+    en: [
+      { icon: 'ball', title: 'Welcome to Volley Stats AI',
+        lines: ['Record every action of the match on your phone.', 'The app counts the stats and writes the report.', 'Everything stays on the phone. You do not need internet.', 'First, choose your language:'], lang: true },
+      { icon: 'team', title: '1. Set up your team',
+        lines: ['Open the "Team" tab at the bottom.', 'Tap + to add a player: name, number and position.', 'Tap a player to edit them.', 'In "Settings", change the team name and logo.'] },
+      { icon: 'plus', title: '2. Create a match',
+        lines: ['On the home screen, tap "New match".', 'Search for the opponent. League clubs show their logo.', 'Choose the format (3 or 5 sets) and the team that serves first.', 'Keep only the players who are there, then tap "Start".'] },
+      { icon: 'swap', title: '3. Put the 6 players on the court',
+        lines: ['Tap an empty position, then a player below.', 'The positions follow volleyball positions 1 to 6.', 'Tap two positions to swap two players.', 'Tap "Done" when all 6 positions are full.'] },
+      { icon: 'A', title: '4. Record an action',
+        lines: ['Tap the player on the court.', 'Choose the skill: Serve, Reception, Attack, Block, Defence or Set.', 'Choose the result (see below).', 'The score changes by itself.'], codes: ['perfect or point', 'good', 'poor', 'blocked or returned', 'error'] },
+      { icon: 'undo', title: '5. Quick buttons',
+        lines: ['"+1 Opponent error": the opponent made an error.', '"+1 Opponent point": the opponent scored with no action from our player.', 'The arrow cancels the last action.', 'Tap a line in the history to delete it.'] },
+      { icon: 'rotate', title: '6. Rotation and subs',
+        lines: ['When we win back the serve, the team rotates by itself.', 'The "Rotate" button corrects the rotation if needed.', 'Sub: tap the player who goes out, then "Sub", then the player who comes in.', 'Each set keeps its line-up. The next set starts with the last one.'] },
+      { icon: 'chart', title: '7. Stats and report',
+        lines: ['The "Stats" tab shows the numbers per set and per player.', 'The "Report" tab shows the summary, strong points and weak points.', '"Download PDF" makes the match report.', 'In the share menu, choose WhatsApp to send it.'] },
+      { icon: 'share', title: '8. Report by player',
+        lines: ['Open "Season" and tap a player.', 'Or open the player card in "Team" and tap "PDF report".', 'The PDF shows the season, each skill and each match.'] },
+      { icon: 'spark', title: '9. AI analysis',
+        lines: ['In "Settings", download the AI model one time (about 400 MB, on Wi-Fi).', 'Then, in "Report", tap "Use AI".', 'The AI writes a short coach report in the app language.', 'It works without internet.'] },
+      { icon: 'cog', title: 'You are ready',
+        lines: ['Use "Export data" in "Settings" to keep a copy.', 'You can open this guide again from "Settings".', 'Have a good match!'] }
+    ]
+  };
+
+  var state = { open: false, i: 0 };
+
+  function lang() { return (window.__vs && window.__vs.f()) || 'fr'; }
+  function esc(x) { return window.__vs ? window.__vs.P(x) : String(x); }
+  function icon(k) { var I = window.__vsIcons; return I.L[k] || I.tt[k] || ''; }
+
+  function render() {
+    var el = document.getElementById('vs-guide');
+    if (!state.open) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'vs-guide';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      document.body.appendChild(el);
+    }
+    var L = lang(), steps = STEPS[L] || STEPS.fr, u = UI[L] || UI.fr, st = steps[state.i], last = state.i === steps.length - 1;
+    el.setAttribute('dir', L === 'ar' ? 'rtl' : 'ltr');
+    el.setAttribute('aria-label', st.title);
+    el.innerHTML =
+      '<div class="vs-g-top"><span>' + u.step.replace('{n}', state.i + 1).replace('{t}', steps.length) + '</span>' +
+        (last ? '' : '<button class="vs-g-skip" data-g="skip">' + u.skip + '</button>') + '</div>' +
+      '<div class="vs-g-bar"><i style="width:' + Math.round((state.i + 1) / steps.length * 100) + '%"></i></div>' +
+      '<div class="vs-g-body">' +
+        '<div class="vs-g-icon">' + icon(st.icon) + '</div>' +
+        '<h2>' + esc(st.title) + '</h2>' +
+        '<ul>' + st.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+        (st.codes ? '<div class="vs-g-codes">' + ['#', '+', '-', '/', '='].map(function (c, k) {
+          return '<div><b class="c' + k + '">' + c + '</b><span>' + esc(st.codes[k]) + '</span></div>';
+        }).join('') + '</div>' : '') +
+        (st.lang ? '<div class="vs-g-langs">' + [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']].map(function (x) {
+          return '<button data-g="lang" data-v="' + x[0] + '" class="' + (L === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+        }).join('') + '</div>' : '') +
+      '</div>' +
+      '<div class="vs-g-nav">' +
+        (state.i ? '<button class="ghost" data-g="back">' + u.back + '</button>' : '<span></span>') +
+        '<button class="pill-btn" data-g="next">' + (last ? u.start : u.next) + '</button>' +
+      '</div>';
+    var main = el.querySelector('[data-g="next"]');
+    if (main) main.focus({ preventScroll: true });
+  }
+
+  function close() {
+    state.open = false;
+    try { localStorage.setItem(KEY, '1'); } catch (e) { /* storage full or blocked: guide shows again next time */ }
+    render();
+  }
+
+  window.__vsGuideOpen = function () { state.open = true; state.i = 0; render(); };
+
+  window.__vsGuideBtn = function () {
+    return '<button class="ghost wide vs-pdf" data-g="open">' + icon('spark') + ' ' + (UI[lang()] || UI.fr).open + '</button>';
+  };
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-g]');
+    if (!b) return;
+    var steps = STEPS[lang()] || STEPS.fr, g = b.dataset.g;
+    if (g === 'open') { window.__vsGuideOpen(); return; }
+    if (g === 'skip') return close();
+    if (g === 'back') { state.i = Math.max(0, state.i - 1); return render(); }
+    if (g === 'next') { if (state.i >= steps.length - 1) return close(); state.i++; return render(); }
+    if (g === 'lang') {
+      var V = window.__vs;
+      V.o.lang = b.dataset.v; V.s(); V.d(b.dataset.v); V.X();
+      return render();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!state.open) return;
+    if (e.key === 'Escape') close();
+  });
+  // Android back button closes the guide
+  document.addEventListener('backbutton', function () { if (state.open) close(); }, true);
+
+  window.addEventListener('load', function () {
+    var done = false;
+    try { done = localStorage.getItem(KEY) === '1'; } catch (e) { done = false; }
+    if (!done) setTimeout(window.__vsGuideOpen, 750);
+  });
+})();
