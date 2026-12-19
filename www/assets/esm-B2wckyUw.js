@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-CSn8vZb5.js","./dist-D7_sgip4.js"])))=>i.map(i=>d[i]);
+import{registerPlugin as e}from"./dist-D7_sgip4.js";import{t}from"./index-Cv9O5NYM.js";var n=e(`Share`,{web:()=>t(()=>import(`./web-CSn8vZb5.js`).then(e=>new e.ShareWeb),__vite__mapDeps([0,1]),import.meta.url)});export{n as Share};
