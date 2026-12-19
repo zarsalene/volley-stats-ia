@@ -143,3 +143,21 @@ button:focus-visible, input:focus-visible, [data-act]:focus-visible {
 .vs-g-codes .c2 { background: var(--card2); color: var(--txt); }
 .vs-g-codes .c3 { background: rgba(255, 176, 46, .15); color: var(--orange); }
 .vs-g-codes .c4 { background: rgba(255, 90, 82, .15); color: var(--red); }
+
+/* Rotation analysis */
+.vs-rot td small { color: var(--mut); font-size: 11.5px; }
+.vs-rbar { height: 5px; background: rgba(255, 90, 82, .25); border-radius: 3px; margin-top: 6px; min-width: 24px; }
+.vs-rbar i { display: block; height: 100%; background: var(--lime); border-radius: 3px; }
+.vs-rt { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin: 0 4px; }
+.vs-rt.good { background: rgba(56, 193, 114, .15); color: var(--lime); }
+.vs-rt.bad { background: rgba(255, 90, 82, .15); color: var(--red); }
+
+/* Run alert */
+.vs-run { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(255, 176, 46, .1); border: 1px solid rgba(255, 176, 46, .45); }
+.vs-run div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.vs-run b { color: var(--orange); font-size: 14px; }
+.vs-run span { color: var(--txt); font-size: 13px; }
+.vs-rot th, .vs-rot td { padding: 8px 5px; text-align: center; }
+.vs-rot th:first-child, .vs-rot td:first-child { text-align: start; min-width: 118px; }
+.vs-rot table { font-size: 13px; width: 100%; }

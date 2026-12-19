@@ -18,6 +18,14 @@ Volleyball stats app for CS Hammam-Lif. You record the match on the phone, and t
 - Start screen, club green colours, and Lucide icons.
 - Step-by-step guide on first start (French, Arabic, English). Open it again from Settings.
 
+## What is new in 1.3.0
+
+- New start screen: the real Mikasa ball spins in and lands on the net. The Android start screen matches it.
+- Rotation analysis in Stats and in the match PDF: points won and lost in each rotation, side-out and break rates, best and weakest rotation.
+- Run alert: when the opponent wins 3 points in a row, the app suggests a time-out.
+- The screen stays on during a match.
+- Score picture (1080 x 1350) to share on WhatsApp or Instagram, in French, Arabic or English.
+
 ## Folders
 
 - `www/` - the built web app (copied from `VolleyStatsIA-website.zip`).
@@ -27,7 +35,7 @@ The app source code is not in this repo. Only the built files are here.
 The 1.1.0 changes are in `www/vs-extra.js`, `www/vs-theme.css`, `www/vs-icons.js` and `www/logos/`,
 plus small hooks in `www/assets/index-Cv9O5NYM.js`.
 
-Club logos belong to their clubs. Icons: Lucide (ISC License), see `www/vendor/LUCIDE-LICENSE.txt`.
+Club logos belong to their clubs. The ball photo is the Mikasa ball picture from the club site. Icons: Lucide (ISC License), see `www/vendor/LUCIDE-LICENSE.txt`.
 
 ## Build the APK
 

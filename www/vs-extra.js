@@ -129,6 +129,8 @@
     pdf.save(name);
   }
 
+  window.__vsLoad = loadScript;
+
   // html = full report page made by the app. name = file name ending in .pdf
   window.__vsPdf = async function (html, name, toast, lang) {
     var T = PDF_TEXT[lang] || PDF_TEXT.fr;
@@ -209,7 +211,7 @@
   }
   var started = Date.now();
   window.addEventListener('load', function () {
-    setTimeout(hideSplash, Math.max(0, 700 - (Date.now() - started)));
+    setTimeout(hideSplash, Math.max(0, 1700 - (Date.now() - started)));
   });
   setTimeout(hideSplash, 4000); // never block the app
 })();
@@ -652,5 +654,265 @@
     var done = false;
     try { done = localStorage.getItem(KEY) === '1'; } catch (e) { done = false; }
     if (!done) setTimeout(window.__vsGuideOpen, 750);
+  });
+})();
+
+/* ---------- 8. Coach extras ----------
+   a) Rotation analysis: points won and lost in each rotation (Stats tab and match PDF).
+   b) Run alert: the opponent wins 3 points or more in a row -> suggest a time-out.
+   c) Keep the screen on during a match.
+   d) Score card picture (1080 x 1350) to share on WhatsApp or Instagram. */
+(function () {
+  'use strict';
+
+  var TXT = {
+    fr: { rot: 'Analyse des rotations', rotHint: 'R1 = rotation de départ du set. La rotation change quand nous reprenons le service.',
+      r: 'Rotation', won: 'Gagnés', lost: 'Perdus', so: 'Side-out', bp: 'Break', server: 'au service', best: 'Meilleure', worst: 'À travailler',
+      run: 'L’adversaire a gagné {n} points de suite.', runTip: 'Pensez au temps mort.', ok: 'OK',
+      card: 'Image du score', making: '⏳ Création de l’image…', done: '✓ Image prête', fail: '✗ Image impossible : ',
+      win: 'VICTOIRE', loss: 'DÉFAITE', live: 'EN COURS', mvp: 'Joueur du match', pts: 'pts', sets: 'Sets' },
+    ar: { rot: 'تحليل الدورانات', rotHint: 'R1 = دوران بداية الشوط. يتغير الدوران عندما نستعيد الإرسال.',
+      r: 'الدوران', won: 'ربح', lost: 'خسارة', so: 'كسب الإرسال', bp: 'نقاط على إرسالنا', server: 'يرسل', best: 'الأفضل', worst: 'للتحسين',
+      run: 'سجّل المنافس {n} نقاط متتالية.', runTip: 'فكّر في وقت مستقطع.', ok: 'حسنًا',
+      card: 'صورة النتيجة', making: '⏳ جارٍ إنشاء الصورة…', done: '✓ الصورة جاهزة', fail: '✗ تعذّر إنشاء الصورة: ',
+      win: 'فوز', loss: 'هزيمة', live: 'جارية', mvp: 'أفضل لاعب', pts: 'نقاط', sets: 'الأشواط' },
+    en: { rot: 'Rotation analysis', rotHint: 'R1 = starting rotation of the set. The rotation changes when we win back the serve.',
+      r: 'Rotation', won: 'Won', lost: 'Lost', so: 'Side-out', bp: 'Break', server: 'serving', best: 'Best', worst: 'To work on',
+      run: 'The opponent won {n} points in a row.', runTip: 'Think about a time-out.', ok: 'OK',
+      card: 'Score picture', making: '⏳ Making the picture…', done: '✓ Picture ready', fail: '✗ Could not make the picture: ',
+      win: 'WIN', loss: 'LOSS', live: 'LIVE', mvp: 'Player of the match', pts: 'pts', sets: 'Sets' }
+  };
+  function T() { return TXT[window.__vs.f()] || TXT.fr; }
+  function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
+
+  /* a) rotation analysis */
+  function rotations(m) {
+    var V = window.__vs, st = V.S(m), rows = [];
+    for (var r = 0; r < 6; r++) rows.push({ won: 0, lost: 0, soT: 0, soW: 0, bpT: 0, bpW: 0, servers: {} });
+    st.sets.forEach(function (set) {
+      var rot = 0, raw = m.sets[set.idx] || {}, lu = Array.isArray(raw.lineup) ? raw.lineup : null;
+      st.rallies.filter(function (x) { return x.set === set.idx; }).forEach(function (x) {
+        var row = rows[rot % 6];
+        if (lu && lu[rot % 6]) row.servers[lu[rot % 6]] = 1;
+        if (x.winner === 'us') row.won++; else row.lost++;
+        if (x.serving === 'us') { row.bpT++; if (x.winner === 'us') row.bpW++; }
+        else { row.soT++; if (x.winner === 'us') row.soW++; }
+        if (x.winner === 'us' && x.serving !== 'us') rot++;
+      });
+    });
+    return rows;
+  }
+
+  window.__vsRotStats = function (m, forPdf) {
+    var V = window.__vs, t = T(), rows = rotations(m);
+    var total = rows.reduce(function (a, r) { return a + r.won + r.lost; }, 0);
+    if (!total) return '';
+    var used = rows.map(function (r, i) { return { i: i, d: r.won - r.lost, n: r.won + r.lost }; }).filter(function (x) { return x.n; });
+    var best = used.slice().sort(function (a, b) { return b.d - a.d; })[0], worst = used.slice().sort(function (a, b) { return a.d - b.d; })[0];
+    var maxN = Math.max.apply(null, rows.map(function (r) { return r.won + r.lost; })) || 1;
+    var body = rows.map(function (r, i) {
+      if (!(r.won + r.lost)) return '';
+      var ids = Object.keys(r.servers), srv = ids.length === 1 && V.z(ids[0]);
+      var tag = best && i === best.i && best.d > 0 ? ' <em class="vs-rt good">' + t.best + '</em>' : (worst && i === worst.i && worst.d < 0 ? ' <em class="vs-rt bad">' + t.worst + '</em>' : '');
+      var d = r.won - r.lost, w = Math.round((r.won + r.lost) / maxN * 100), g = r.won + r.lost ? Math.round(r.won / (r.won + r.lost) * 100) : 0;
+      return '<tr><td><b>R' + (i + 1) + '</b>' + (srv ? ' <small>#' + V.P(srv.number) + ' ' + t.server + '</small>' : '') + tag +
+        '<div class="vs-rbar" style="width:' + w + '%"><i style="width:' + g + '%"></i></div></td>' +
+        '<td><b>' + r.won + '–' + r.lost + '</b></td><td class="' + (d >= 0 ? 'pos' : 'neg') + '">' + (d > 0 ? '+' : '') + d + '</td>' +
+        '<td>' + pct(r.soW, r.soT) + '</td><td>' + pct(r.bpW, r.bpT) + '</td></tr>';
+    }).join('');
+    var css = forPdf ? '<style>.vs-rot table{width:100%;border-collapse:collapse;font-size:13px}.vs-rot td,.vs-rot th{padding:7px 6px;border-bottom:1px solid #e6e6e0;text-align:start}' +
+      '.vs-rbar{height:5px;background:#f0d9d7;border-radius:3px;margin-top:5px}.vs-rbar i{display:block;height:100%;background:#2a8a4a;border-radius:3px}' +
+      '.vs-rt{font-style:normal;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;margin:0 4px}.vs-rt.good{background:#dff3e6;color:#1d7a40}.vs-rt.bad{background:#fbe3e1;color:#b3261e}.vs-rot small{color:#666}</style>' : '';
+    return css + '<section class="panel vs-rot"><h3>' + t.rot + '</h3><p class="muted vs-hint">' + t.rotHint + '</p>' +
+      '<div class="tablewrap"><table><tr><th>' + t.r + '</th><th>' + t.pts + '</th><th>+/-</th><th>' + t.so + '</th><th>' + t.bp + '</th></tr>' + body + '</table></div></section>';
+  };
+
+  /* b) run alert */
+  var lastAlert = '';
+  window.__vsRunAlert = function (m) {
+    var V = window.__vs, I = V.I, st = V.S(m), idx = st.sets.length - 1, set = st.sets[idx];
+    if (!set || set.done) return '';
+    var list = st.rallies.filter(function (x) { return x.set === idx; }), n = 0;
+    for (var i = list.length - 1; i >= 0 && list[i].winner === 'them'; i--) n++;
+    if (n < 3) return '';
+    var key = m.id + ':' + idx + ':' + (list.length - n);
+    if (I.vsRunHide === key) return '';
+    if (lastAlert !== key + ':' + n && n === 3 && navigator.vibrate) navigator.vibrate([60, 60, 60]);
+    lastAlert = key + ':' + n;
+    var t = T();
+    return '<div class="vs-run" role="status"><div><b>' + t.run.replace('{n}', n) + '</b><span>' + t.runTip + '</span></div>' +
+      '<button class="ghost vs-btn" data-act="vsRunOk" data-v="' + key + '">' + t.ok + '</button></div>';
+  };
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-act="vsRunOk"]');
+    if (el && window.__vs) window.__vs.I.vsRunHide = el.dataset.v;
+  });
+
+  /* c) keep the screen on during a match (Wake Lock API, supported by the Android WebView) */
+  var lock = null;
+  setInterval(function () {
+    var V = window.__vs, want = !!(V && V.I.view === 'match' && document.visibilityState === 'visible');
+    if (want && !lock && navigator.wakeLock) {
+      navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }).catch(function () { /* not allowed: no problem */ });
+    } else if (!want && lock) { lock.release().catch(function () {}); lock = null; }
+  }, 2000);
+
+  /* d) score card picture */
+  window.__vsCardBtn = function () {
+    return '<button class="ghost wide vs-pdf" data-act="vsCard">' + window.__vs.L.img + ' ' + T().card + '</button>';
+  };
+
+  function loadImg(src) {
+    return new Promise(function (ok) {
+      if (!src) return ok(null);
+      var im = new Image();
+      im.onload = function () { ok(im); };
+      im.onerror = function () { ok(null); };
+      im.src = src;
+    });
+  }
+
+  function initials(name) {
+    var stop = /^(de|du|des|la|le|d|l|et|club|sportif|sportive|sports|sport|association)$/i;
+    var w = String(name).replace(/['’]/g, ' ').split(/\s+/).filter(Boolean), k = w.filter(function (x) { return !stop.test(x); });
+    return (k.length ? k : w).slice(0, 3).map(function (x) { return x[0].toUpperCase(); }).join('');
+  }
+
+  // Draw the text on one line; make the font smaller until it fits in maxW.
+  function fitText(ctx, text, x, y, maxW, size, weight) {
+    var s = size;
+    do { ctx.font = weight + ' ' + s + 'px ' + FONT; s -= 2; } while (ctx.measureText(text).width > maxW && s > 16);
+    ctx.fillText(text, x, y);
+  }
+  // Two lines at most, split at a space near the middle.
+  function teamName(ctx, text, x, y, maxW) {
+    ctx.font = '700 38px ' + FONT;
+    if (ctx.measureText(text).width <= maxW) { ctx.fillText(text, x, y); return; }
+    var words = text.split(' '), best = 1, bestD = 1e9;
+    for (var i = 1; i < words.length; i++) {
+      var d = Math.abs(ctx.measureText(words.slice(0, i).join(' ')).width - ctx.measureText(words.slice(i).join(' ')).width);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    fitText(ctx, words.slice(0, best).join(' '), x, y, maxW, 38, '700');
+    fitText(ctx, words.slice(best).join(' '), x, y + 46, maxW, 38, '700');
+  }
+
+  var FONT = '"Inter Variable", "Cairo", Roboto, "Segoe UI", "Noto Sans Arabic", Arial, sans-serif';
+
+  async function drawCard(m) {
+    var V = window.__vs, t = T(), st = V.S(m), rep = V.j(m, V.o.players, V.o.teamName), rtl = V.f() === 'ar';
+    var W = 1080, H = 1350, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+
+    // background and court
+    var g = ctx.createRadialGradient(W / 2, H * .35, 40, W / 2, H * .35, H * .9);
+    g.addColorStop(0, '#15402e'); g.addColorStop(.55, '#0b1a12'); g.addColorStop(1, '#070b09');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 3; ctx.strokeRect(150, 80, W - 300, H - 160);
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(60, H / 2); ctx.lineTo(W - 60, H / 2); ctx.stroke();
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // competition and date
+    ctx.fillStyle = 'rgba(244,244,242,.6)';
+    fitText(ctx, [m.competition, m.date].filter(Boolean).join('  ·  '), W / 2, 125, 760, 30, '500');
+
+    // result badge
+    var res = st.finished ? (st.winner === 'us' ? t.win : t.loss) : t.live;
+    var col = st.finished ? (st.winner === 'us' ? '#38c172' : '#ff5a52') : '#ffb02e';
+    ctx.font = '800 34px ' + FONT;
+    var bw = ctx.measureText(res).width + 70;
+    ctx.fillStyle = col; roundRect(ctx, W / 2 - bw / 2, 155, bw, 64, 14); ctx.fill();
+    ctx.fillStyle = '#0b0b0c'; ctx.fillText(res, W / 2, 200);
+
+    // logos and names
+    // Arabic reads right to left: our team goes on the right side.
+    var teams = rtl ? [m.opponent, V.o.teamName] : [V.o.teamName, m.opponent];
+    for (var i = 0; i < 2; i++) {
+      var name = teams[i], x = i === 0 ? 250 : W - 250;
+      var src = (V.o.logos && V.o.logos[name]) || (window.__vsLogos || {})[name];
+      var im = await loadImg(src);
+      if (im) {
+        var r = Math.min(220 / im.width, 220 / im.height), iw = im.width * r, ih = im.height * r;
+        ctx.drawImage(im, x - iw / 2, 300 + (220 - ih) / 2, iw, ih);
+      } else {
+        var hue = 0; for (var k = 0; k < name.length; k++) hue = (hue * 31 + name.charCodeAt(k)) % 360;
+        ctx.fillStyle = 'hsl(' + hue + ' 45% 22%)'; ctx.beginPath(); ctx.arc(x, 410, 110, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'hsl(' + hue + ' 90% 80%)'; ctx.font = '800 76px ' + FONT; ctx.fillText(initials(name), x, 437);
+      }
+      ctx.fillStyle = '#f4f4f2'; teamName(ctx, name, x, 580, 360);
+    }
+
+    // set score
+    // numbers are drawn left to right; the left number belongs to the left team
+    ctx.direction = 'ltr';
+    ctx.fillStyle = '#f4f4f2'; ctx.font = '900 190px ' + FONT;
+    var L = rtl ? st.setsThem : st.setsUs, R = rtl ? st.setsUs : st.setsThem;
+    ctx.fillText(L + ' – ' + R, W / 2, 815);
+
+    // points of each set
+    var sets = st.sets.filter(function (s) { return s.us + s.them > 0; });
+    ctx.font = '700 38px ' + FONT;
+    var chips = sets.map(function (s) {
+      var txt = rtl ? s.them + '–' + s.us : s.us + '–' + s.them;
+      return { txt: txt, w: ctx.measureText(txt).width + 44, win: s.us > s.them };
+    });
+    var total = chips.reduce(function (a, ch) { return a + ch.w; }, 0) + 20 * Math.max(0, chips.length - 1), cx = W / 2 - total / 2;
+    chips.forEach(function (ch) {
+      ctx.fillStyle = ch.win ? 'rgba(56,193,114,.2)' : 'rgba(255,255,255,.07)'; roundRect(ctx, cx, 880, ch.w, 70, 14); ctx.fill();
+      ctx.fillStyle = ch.win ? '#7ee2a6' : 'rgba(244,244,242,.75)'; ctx.fillText(ch.txt, cx + ch.w / 2, 929);
+      cx += ch.w + 20;
+    });
+
+    // player of the match
+    var mvp = rep.mvp && rep.mvp[0] ? rep.mvp[0].text : '';
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    if (mvp) {
+      ctx.fillStyle = '#38c172'; ctx.font = '800 24px ' + FONT; ctx.fillText(t.mvp.toUpperCase(), W / 2, 1035);
+      ctx.fillStyle = '#f4f4f2'; fitText(ctx, mvp, W / 2, 1085, 840, 32, '500');
+    }
+
+    // footer
+    var crest = await loadImg('./logos/cs-hammam-lif.png');
+    ctx.font = '700 28px ' + FONT;
+    var label = 'Volley Stats IA', lw = ctx.measureText(label).width, fx = W / 2 - (lw + 80) / 2;
+    if (crest) ctx.drawImage(crest, fx, 1215, 64, 64);
+    ctx.textAlign = 'left'; ctx.direction = 'ltr'; ctx.fillStyle = '#f4f4f2'; ctx.fillText(label, fx + 80, 1258);
+    return c;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  async function makeCard() {
+    var V = window.__vs, m = V.R(), t = T();
+    if (!m) return;
+    try {
+      V.H(t.making);
+      var canvas = await drawCard(m);
+      var name = 'Score_' + String(m.opponent).replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '_') + '_' + m.date + '.png';
+      var data = canvas.toDataURL('image/png');
+      var cap = window.Capacitor;
+      if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins.Filesystem && cap.Plugins.Share) {
+        var file = await cap.Plugins.Filesystem.writeFile({ path: name, data: data.split(',')[1], directory: 'CACHE' });
+        try { await cap.Plugins.Share.share({ title: name, url: file.uri, dialogTitle: name }); }
+        catch (err) { if (!/cancel/i.test(String(err))) throw err; }
+      } else {
+        var a = document.createElement('a'); a.href = data; a.download = name; a.click();
+      }
+      V.H(t.done);
+    } catch (err) {
+      console.error(err);
+      V.H(t.fail + (err && err.message || err));
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-act="vsCard"]');
+    if (el && window.__vs) makeCard();
   });
 })();
