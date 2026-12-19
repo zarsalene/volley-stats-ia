@@ -18,6 +18,12 @@ Volleyball stats app for CS Hammam-Lif. You record the match on the phone, and t
 - Start screen, club green colours, and Lucide icons.
 - Step-by-step guide on first start (French, Arabic, English). Open it again from Settings.
 
+## What is new in 1.4.0
+
+- Stats sheet, like the club's paper sheet: one row per player, with attack on reception, attack on defence, serve, reception, block and defence. It is in the Stats tab (by set or whole match) and in the match PDF.
+- Attack on reception = our first attack in a rally where the opponent served. All other attacks count as attack on defence. The app finds this alone.
+- The score comes from player actions. "+1 Opponent error" and "+1 Opponent point" are behind the "Point without player" button.
+
 ## What is new in 1.3.0
 
 - New start screen: the real Mikasa ball spins in and lands on the net. The Android start screen matches it.

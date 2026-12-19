@@ -512,7 +512,7 @@
       { icon: 'A', title: '4. Notez une action',
         lines: ['Touchez le joueur sur le terrain.', 'Choisissez le geste : Service, Réception, Attaque, Contre, Défense ou Passe.', 'Choisissez le résultat (voir ci-dessous).', 'Le score change tout seul.'], codes: ['parfait ou point', 'bon', 'faible', 'contré ou renvoyé', 'faute'] },
       { icon: 'undo', title: '5. Les boutons rapides',
-        lines: ['« +1 Faute adverse » : l’adversaire fait une faute.', '« +1 Point adverse » : l’adversaire marque sans action de notre joueur.', 'La flèche annule la dernière action.', 'Touchez une ligne de l’historique pour la supprimer.'] },
+        lines: ['Le score vient des actions des joueurs.', 'Pour un point sans joueur, touchez « Point sans joueur… » : « +1 Faute adverse » ou « +1 Point adverse ».', 'La flèche annule la dernière action.', 'Touchez une ligne de l’historique pour la supprimer.'] },
       { icon: 'rotate', title: '6. Rotation et changements',
         lines: ['Quand nous reprenons le service, l’équipe tourne toute seule.', 'Le bouton « Rotation » corrige la rotation si besoin.', 'Changement : touchez le joueur qui sort, puis « Changer », puis le remplaçant.', 'Chaque set garde sa composition. Le set suivant reprend la dernière.'] },
       { icon: 'chart', title: '7. Statistiques et rapport',
@@ -536,7 +536,7 @@
       { icon: 'A', title: '4. سجّل حركة',
         lines: ['المس اللاعب في الملعب.', 'اختر المهارة: إرسال، استقبال، هجوم، صد، دفاع أو تمرير.', 'اختر النتيجة (انظر أدناه).', 'تتغير النتيجة تلقائيًا.'], codes: ['مثالي أو نقطة', 'جيد', 'ضعيف', 'مصدود أو مردود', 'خطأ'] },
       { icon: 'undo', title: '5. الأزرار السريعة',
-        lines: ['«+1 خطأ المنافس»: المنافس ارتكب خطأ.', '«+1 نقطة للمنافس»: المنافس سجّل دون حركة من لاعبنا.', 'السهم يلغي آخر حركة.', 'المس سطرًا في السجل لحذفه.'] },
+        lines: ['النتيجة تأتي من حركات اللاعبين.', 'لنقطة بدون لاعب، المس «نقطة بدون لاعب…»: «+1 خطأ المنافس» أو «+1 نقطة للمنافس».', 'السهم يلغي آخر حركة.', 'المس سطرًا في السجل لحذفه.'] },
       { icon: 'rotate', title: '6. الدوران والتبديلات',
         lines: ['عندما نستعيد الإرسال يدور الفريق تلقائيًا.', 'زر «دوران» يصحح الدوران عند الحاجة.', 'التبديل: المس اللاعب الخارج، ثم «تبديل»، ثم البديل.', 'لكل شوط تشكيلته. الشوط التالي يبدأ بآخر تشكيلة.'] },
       { icon: 'chart', title: '7. الإحصائيات والتقرير',
@@ -560,7 +560,7 @@
       { icon: 'A', title: '4. Record an action',
         lines: ['Tap the player on the court.', 'Choose the skill: Serve, Reception, Attack, Block, Defence or Set.', 'Choose the result (see below).', 'The score changes by itself.'], codes: ['perfect or point', 'good', 'poor', 'blocked or returned', 'error'] },
       { icon: 'undo', title: '5. Quick buttons',
-        lines: ['"+1 Opponent error": the opponent made an error.', '"+1 Opponent point": the opponent scored with no action from our player.', 'The arrow cancels the last action.', 'Tap a line in the history to delete it.'] },
+        lines: ['The score comes from player actions.', 'For a point with no player, tap "Point without player…": "+1 Opponent error" or "+1 Opponent point".', 'The arrow cancels the last action.', 'Tap a line in the history to delete it.'] },
       { icon: 'rotate', title: '6. Rotation and subs',
         lines: ['When we win back the serve, the team rotates by itself.', 'The "Rotate" button corrects the rotation if needed.', 'Sub: tap the player who goes out, then "Sub", then the player who comes in.', 'Each set keeps its line-up. The next set starts with the last one.'] },
       { icon: 'chart', title: '7. Stats and report',
@@ -914,5 +914,114 @@
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-act="vsCard"]');
     if (el && window.__vs) makeCard();
+  });
+})();
+
+/* ---------- 9. Stats sheet (like the club's paper sheet) ----------
+   One row per player. Columns: attack on reception, attack on defence, serve, reception, block, defence.
+   Attack on reception = our first attack in a rally where the opponent served.
+   Attack on defence = every other attack (transition). */
+(function () {
+  'use strict';
+
+  var TXT = {
+    fr: { title: 'Feuille de stats', hint: 'Attaque sur réception = première attaque quand l’adversaire sert. Les autres attaques comptent « sur défense ».',
+      player: 'Joueur', k1: 'Attaque sur réception', k2: 'Attaque sur défense', S: 'Service', R: 'Réception', B: 'Contre', D: 'Défense',
+      k1s: 'points / total', S_s: 'aces / total', R_s: 'positives / total', B_s: 'points / total', D_s: 'réussies / total',
+      eff: 'eff.', err: 'f.', avg: 'moy.', team: 'Équipe' },
+    ar: { title: 'ورقة الإحصائيات', hint: 'هجوم بعد الاستقبال = أول هجوم عندما يرسل المنافس. باقي الهجمات تُحسب «بعد الدفاع».',
+      player: 'اللاعب', k1: 'هجوم بعد الاستقبال', k2: 'هجوم بعد الدفاع', S: 'الإرسال', R: 'الاستقبال', B: 'الصد', D: 'الدفاع',
+      k1s: 'نقاط / المجموع', S_s: 'ساحق / المجموع', R_s: 'إيجابي / المجموع', B_s: 'نقاط / المجموع', D_s: 'ناجح / المجموع',
+      eff: 'فعالية', err: 'خ.', avg: 'معدل', team: 'الفريق' },
+    en: { title: 'Stats sheet', hint: 'Attack on reception = first attack when the opponent serves. Other attacks count as "on defence".',
+      player: 'Player', k1: 'Attack on reception', k2: 'Attack on defence', S: 'Serve', R: 'Reception', B: 'Block', D: 'Defence',
+      k1s: 'points / total', S_s: 'aces / total', R_s: 'positive / total', B_s: 'points / total', D_s: 'good / total',
+      eff: 'eff.', err: 'err.', avg: 'avg', team: 'Team' }
+  };
+  function T() { return TXT[window.__vs.f()] || TXT.fr; }
+
+  function blank() {
+    var c = function () { return { tot: 0, '#': 0, '+': 0, '-': 0, '/': 0, '=': 0 }; };
+    return { k1: c(), k2: c(), S: c(), R: c(), B: c(), D: c(), E: c() };
+  }
+
+  // Replays the events, set by set, to know who served each rally and which attack came first.
+  function sheet(m, setFilter) {
+    var V = window.__vs, out = {}, team = blank();
+    (m.sets || []).forEach(function (set, idx) {
+      if (setFilter != null && setFilter !== idx) return;
+      var serving = set.firstServe || 'us', firstAttackDone = false;
+      m.events.filter(function (e) { return e.set === idx; }).forEach(function (e) {
+        if (e.pid && e.skill && /^[SRABDE]$/.test(e.skill)) {
+          var key = e.skill;
+          if (e.skill === 'A') { key = serving === 'them' && !firstAttackDone ? 'k1' : 'k2'; firstAttackDone = true; }
+          var row = out[e.pid] || (out[e.pid] = blank());
+          [row[key], team[key]].forEach(function (cell) { cell.tot++; cell[e.code] = (cell[e.code] || 0) + 1; });
+        }
+        var w = V.v(e);
+        if (w) { serving = w; firstAttackDone = false; }   // rally over: the winner serves next
+      });
+    });
+    return { players: out, team: team };
+  }
+
+  function pc(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
+
+  function cells(r, t) {
+    var att = function (c) {
+      return c.tot ? '<b>' + c['#'] + '/' + c.tot + '</b><small>' + t.eff + ' ' + pc(c['#'] - c['='] - c['/'], c.tot) + '</small>' : '<span class="vs-dash">·</span>';
+    };
+    var simple = function (c, good, extra) {
+      return c.tot ? '<b>' + good + '/' + c.tot + '</b><small>' + (extra || (c['='] + ' ' + t.err)) + '</small>' : '<span class="vs-dash">·</span>';
+    };
+    var rec = r.R, recAvg = rec.tot ? ((rec['#'] * 3 + rec['+'] * 2 + rec['-'] * 1 + rec['/'] * 0.5) / rec.tot).toFixed(1) : '';
+    return [att(r.k1), att(r.k2),
+      simple(r.S, r.S['#']),
+      simple(r.R, r.R['#'] + r.R['+'], rec.tot ? t.avg + ' ' + recAvg + ' · ' + r.R['='] + ' ' + t.err : ''),
+      simple(r.B, r.B['#']),
+      simple(r.D, r.D['#'] + r.D['+'])];
+  }
+
+  window.__vsSheet = function (m, setFilter, forPdf) {
+    var V = window.__vs, t = T(), data = sheet(m, setFilter);
+    var ids = Object.keys(data.players);
+    if (!ids.length) return '';
+    var players = (m.roster || []).map(V.z).filter(Boolean)
+      .concat(ids.filter(function (id) { return (m.roster || []).indexOf(id) < 0; }).map(V.z).filter(Boolean))
+      .sort(function (a, b) { return (+a.number || 99) - (+b.number || 99); });
+    var head = '<tr><th class="sticky">' + t.player + '</th>' +
+      [['k1', 'k1s'], ['k2', 'k1s'], ['S', 'S_s'], ['R', 'R_s'], ['B', 'B_s'], ['D', 'D_s']].map(function (h) {
+        return '<th>' + t[h[0]] + '<small>' + t[h[1]] + '</small></th>';
+      }).join('') + '</tr>';
+    var row = function (label, r, cls) {
+      return '<tr class="' + (cls || '') + '"><td class="sticky">' + label + '</td>' + cells(r, t).map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+    };
+    var body = players.map(function (p) {
+      return row('<b>' + V.P(p.number || '') + '</b> ' + V.P(V.B(p.name)), data.players[p.id] || blank());
+    }).join('') + row('<b>' + t.team + '</b>', data.team, 'vs-total');
+    var css = forPdf ? '<style>.vs-sheet table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}.vs-sheet th,.vs-sheet td{border:1px solid #d9d9d2;padding:6px 5px;text-align:center;vertical-align:middle}' +
+      '.vs-sheet th{background:#f1f1ec;font-size:11.5px;white-space:normal;line-height:1.25}.vs-sheet th small,.vs-sheet td small{display:block;color:#777;font-weight:400;font-size:10.5px}.vs-sheet td:first-child,.vs-sheet th:first-child{text-align:start;width:21%}' +
+      '.vs-sheet td b{font-size:14px}.vs-sheet .vs-total td{background:#eef7f1;font-weight:700}.vs-dash{color:#bbb}</style>' : '';
+    return css + '<section class="panel vs-sheet"><h3>' + t.title + '</h3><p class="muted vs-hint">' + t.hint + '</p>' +
+      '<div class="tablewrap"><table>' + head + body + '</table></div></section>';
+  };
+})();
+
+/* ---------- 10. Points without a player: hidden behind one button ----------
+   The score should come from player actions. "+1 Opponent error" and "+1 Opponent point"
+   stay available for rare cases, behind the "Point without player" button. */
+(function () {
+  'use strict';
+  var TXT = { fr: 'Point sans joueur…', ar: 'نقطة بدون لاعب…', en: 'Point without player…' };
+  window.__vsMore = function () { return !!(window.__vs && window.__vs.I.vsMore); };
+  window.__vsMoreBtn = function () {
+    var t = TXT[window.__vs.f()] || TXT.fr;
+    return '<button class="q vs-more" data-act="vsMore">' + t + '</button>';
+  };
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-act]');
+    if (!el || !window.__vs) return;
+    if (el.dataset.act === 'vsMore') window.__vs.I.vsMore = true;
+    else if (el.dataset.act === 'team' || el.dataset.act === 'sel' || el.dataset.act === 'home') window.__vs.I.vsMore = false;
   });
 })();

@@ -161,3 +161,15 @@ button:focus-visible, input:focus-visible, [data-act]:focus-visible {
 .vs-rot th, .vs-rot td { padding: 8px 5px; text-align: center; }
 .vs-rot th:first-child, .vs-rot td:first-child { text-align: start; min-width: 118px; }
 .vs-rot table { font-size: 13px; width: 100%; }
+
+/* Stats sheet */
+.vs-sheet table { border-collapse: collapse; font-size: 13px; min-width: 600px; }
+.vs-sheet th { white-space: normal; min-width: 78px; }
+.vs-sheet th, .vs-sheet td { border: 1px solid var(--line); padding: 7px 6px; text-align: center; vertical-align: middle; }
+.vs-sheet th { font-size: 11.5px; color: var(--txt); background: var(--card2); line-height: 1.25; }
+.vs-sheet th small, .vs-sheet td small { display: block; color: var(--mut); font-weight: 500; font-size: 10.5px; margin-top: 2px; }
+.vs-sheet td b { font-size: 15px; }
+.vs-sheet th.sticky, .vs-sheet td.sticky { text-align: start; background: var(--card); white-space: nowrap; }
+.vs-sheet .vs-total td { background: rgba(56, 193, 114, .08); }
+.vs-dash { color: var(--mut); }
+.q.vs-more { grid-column: span 2; background: transparent; border: 1.5px dashed var(--line); color: var(--mut); }
