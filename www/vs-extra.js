@@ -379,11 +379,11 @@
 
   var TXT = {
     fr: { title: 'Rapport joueur', block: 'Rapport par joueur', hint: 'Touchez un joueur pour télécharger son rapport PDF.',
-      btn: 'Rapport PDF', season: 'Saison', perMatch: 'Match par match', played: 'Matchs joués', att: 'Attaque', attPts: 'Points en attaque', rec: 'Réception', notes: 'Dernier match', none: 'Pas encore de données pour ce joueur.' },
+      btn: 'Rapport PDF', season: 'Saison', perMatch: 'Match par match', played: 'Matchs joués', att: 'Attaque', attPts: 'Points en attaque', rec: 'Réception', bySkill: 'Par geste (saison)', total: 'Total', aces: 'Aces', errs: 'Fautes', acePct: '% aces', errPct: '% fautes', eff: 'Efficacité', perf: 'Parfaites', posPct: '% positives', avg: 'Moyenne /3', kills: 'Points', blocked: 'Contrées', killPct: '% points', pts: 'Points', touch: 'Touches', good: 'Réussies', goodPct: '% réussies', exc: 'Excellentes', excPct: '% excellentes', notes: 'Dernier match', none: 'Pas encore de données pour ce joueur.' },
     ar: { title: 'تقرير اللاعب', block: 'تقرير لكل لاعب', hint: 'المس لاعبًا لتحميل تقريره PDF.',
-      btn: 'تقرير PDF', season: 'الموسم', perMatch: 'مباراة بمباراة', played: 'المباريات', att: 'الهجوم', attPts: 'نقاط الهجوم', rec: 'الاستقبال', notes: 'آخر مباراة', none: 'لا توجد بيانات لهذا اللاعب بعد.' },
+      btn: 'تقرير PDF', season: 'الموسم', perMatch: 'مباراة بمباراة', played: 'المباريات', att: 'الهجوم', attPts: 'نقاط الهجوم', rec: 'الاستقبال', bySkill: 'حسب المهارة (الموسم)', total: 'المجموع', aces: 'إرسال ساحق', errs: 'أخطاء', acePct: '% إرسال ساحق', errPct: '% أخطاء', eff: 'الفعالية', perf: 'مثالية', posPct: '% إيجابية', avg: 'المعدل /3', kills: 'نقاط', blocked: 'مصدودة', killPct: '% نقاط', pts: 'نقاط', touch: 'لمسات', good: 'ناجحة', goodPct: '% ناجحة', exc: 'ممتازة', excPct: '% ممتازة', notes: 'آخر مباراة', none: 'لا توجد بيانات لهذا اللاعب بعد.' },
     en: { title: 'Player report', block: 'Report by player', hint: 'Tap a player to download their PDF report.',
-      btn: 'PDF report', season: 'Season', perMatch: 'Match by match', played: 'Matches played', att: 'Attack', attPts: 'Attack points', rec: 'Reception', notes: 'Last match', none: 'No data for this player yet.' }
+      btn: 'PDF report', season: 'Season', perMatch: 'Match by match', played: 'Matches played', att: 'Attack', attPts: 'Attack points', rec: 'Reception', bySkill: 'By skill (season)', total: 'Total', aces: 'Aces', errs: 'Errors', acePct: 'Ace %', errPct: 'Error %', eff: 'Efficiency', perf: 'Perfect', posPct: 'Positive %', avg: 'Average /3', kills: 'Points', blocked: 'Blocked', killPct: 'Kill %', pts: 'Points', touch: 'Touches', good: 'Good', goodPct: 'Good %', exc: 'Excellent', excPct: 'Excellent %', notes: 'Last match', none: 'No data for this player yet.' }
   };
   function T() { return TXT[window.__vs.f()] || TXT.fr; }
 
@@ -430,6 +430,24 @@
           '</td><td>' + d.blk.pts + '</td><td><b>' + d.rating + '</b></td></tr>';
       }).join('') + '</table>' : '';
 
+    var skills = '';
+    if (season) {
+      var pct = function (x) { return V.k(x, 'pct'); }, num = function (x) { return V.k(x, 'num'); };
+      var ic = window.__vsIcons.tt, d = season;
+      var card = function (code, rows) {
+        return '<div class="vs-sk"><h4>' + ic[code] + ' ' + P(p(code)) + '</h4>' +
+          rows.map(function (r) { return '<div class="vs-skr"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>';
+      };
+      skills = '<section class="panel"><h3>' + t.bySkill + '</h3><div class="vs-skills">' +
+        card('S', [[t.total, d.serve.tot], [t.aces, d.serve.ace], [t.errs, d.serve.err], [t.acePct, pct(d.serve.acePct)], [t.errPct, pct(d.serve.errPct)], [t.eff, pct(d.serve.eff)]]) +
+        card('R', [[t.total, d.rec.tot], [t.perf, d.rec.perf], [t.errs, d.rec.err], [t.posPct, pct(d.rec.posPct)], [t.errPct, pct(d.rec.errPct)], [t.avg, num(d.rec.avg)]]) +
+        card('A', [[t.total, d.att.tot], [t.kills, d.att.kill], [t.errs, d.att.err], [t.blocked, d.att.blocked], [t.killPct, pct(d.att.killPct)], [t.eff, pct(d.att.eff)]]) +
+        card('B', [[t.total, d.blk.tot], [t.pts, d.blk.pts], [t.touch, d.blk.touch], [t.errs, d.blk.err]]) +
+        card('D', [[t.total, d.dig.tot], [t.good, d.dig.ok], [t.errs, d.dig.err], [t.goodPct, pct(d.dig.okPct)]]) +
+        card('E', [[t.total, d.set.tot], [t.exc, d.set.exc], [t.errs, d.set.err], [t.excPct, pct(d.set.excPct)]]) +
+        '</div></section>';
+    }
+
     var notes = '';
     if (last) {
       var card = (V.j(last, V.o.players, V.o.teamName).cards || []).filter(function (c) { return c.name === pl.name; })[0];
@@ -442,11 +460,14 @@
     var lang = V.f();
     var css = V.css + '.badge{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:contain;vertical-align:middle;margin:0 6px;font-weight:700}' +
       '.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.kpi{border:1px solid #e2e2dc;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.kpi small{color:#666}.kpi b{font-size:18px}' +
+      '.vs-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.vs-sk{border:1px solid #e2e2dc;border-radius:10px;padding:10px 12px}' +
+      '.vs-sk h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}.vs-sk h4 svg{width:16px;height:16px}' +
+      '.vs-skr{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;border-bottom:1px dashed #eee}.vs-skr span{color:#555}' +
       'table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 4px;border-bottom:1px solid #e6e6e0;text-align:start}th{color:#666;font-weight:600}';
     return '<!doctype html><html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' + P(t.title) + '</title><style>' + css + '</style></head><body class="export">' +
       '<div class="board-x"><b>' + V.V(V.o.teamName, 48) + P(V.o.teamName) + '</b><span>#' + P(pl.number || '') + '</span><b>' + P(pl.name) + '</b></div>' +
       '<section class="panel rep-head"><h2>' + t.title + '</h2><p class="muted">' + P(pl.name) + (pl.position ? ' · ' + P(p('pos_' + pl.position)) : '') + '</p></section>' +
-      '<section class="panel"><h3>' + t.season + '</h3>' + tiles + '</section>' +
+      '<section class="panel"><h3>' + t.season + '</h3>' + tiles + '</section>' + skills +
       (table ? '<section class="panel"><h3>' + t.perMatch + '</h3>' + table + '</section>' : '') + notes +
       '<p class="muted center">Volley Stats IA</p></body></html>';
   }

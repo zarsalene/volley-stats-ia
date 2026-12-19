@@ -12,7 +12,7 @@ Volleyball stats app for CS Hammam-Lif. You record the match on the phone, and t
 
 - Court view: put the 6 players on the court for each set. Subs stay on the bench. The line-up turns when we win back the serve.
 - Substitutions: tap a player on the court, tap "Changer", then tap the sub.
-- Match report and player report as PDF files.
+- Match report and player report as PDF files. The player report shows every skill: serve, reception, attack, block, defence and set.
 - League club logos are shown next to the team names.
 - The AI report is written in the app language (French, Arabic or English).
 - Start screen, club green colours, and Lucide icons.
