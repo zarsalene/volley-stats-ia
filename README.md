@@ -8,12 +8,25 @@ Volleyball stats app for CS Hammam-Lif. You record the match on the phone, and t
 2. Download `VolleyStatsIA.apk`.
 3. Open the file on the phone. Allow "install unknown apps" if Android asks.
 
+## What is new in 1.1.0
+
+- Court view: put the 6 players on the court for each set. Subs stay on the bench. The line-up turns when we win back the serve.
+- Substitutions: tap a player on the court, tap "Changer", then tap the sub.
+- Match report and player report as PDF files.
+- League club logos are shown next to the team names.
+- The AI report is written in the app language (French, Arabic or English).
+- Start screen, club green colours, and Lucide icons.
+
 ## Folders
 
 - `www/` - the built web app (copied from `VolleyStatsIA-website.zip`).
 - `android/` - the Android project made with Capacitor 6.
 
 The app source code is not in this repo. Only the built files are here.
+The 1.1.0 changes are in `www/vs-extra.js`, `www/vs-theme.css`, `www/vs-icons.js` and `www/logos/`,
+plus small hooks in `www/assets/index-Cv9O5NYM.js`.
+
+Club logos belong to their clubs. Icons: Lucide (ISC License), see `www/vendor/LUCIDE-LICENSE.txt`.
 
 ## Build the APK
 

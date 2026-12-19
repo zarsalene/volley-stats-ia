@@ -6,10 +6,32 @@
   <meta name="theme-color" content="#0b0b0c">
   <link rel="icon" href="./icon-512.png">
   <title>Volley Stats IA</title>
+  <style>
+    #vs-splash { position: fixed; inset: 0; z-index: 9999; background: #0b0b0c; color: #f2f2f2;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity .4s ease; }
+    #vs-splash.vs-hide { opacity: 0; pointer-events: none; }
+    #vs-splash .vs-logo { width: 38vmin; max-width: 220px; animation: vs-pop .6s ease-out both; }
+    #vs-splash h1 { margin: 6px 0 0; font-size: 26px; font-weight: 700; letter-spacing: .3px; }
+    #vs-splash .vs-club { display: flex; align-items: center; gap: 10px; margin-top: 28px; font-size: 14px; color: #a8a8a8; }
+    #vs-splash .vs-club img { width: 40px; height: 40px; object-fit: contain; }
+    @keyframes vs-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #vs-splash .vs-logo { animation: none; } }
+  </style>
+  <script src="./logos/logos.js"></script>
+  <script src="./vs-icons.js"></script>
+  <script src="./vs-icons.js"></script>
+  <script src="./vs-extra.js"></script>
   <script type="module" crossorigin src="./assets/index-Cv9O5NYM.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-Du-NFc7i.css">
+  <link rel="stylesheet" href="./vs-theme.css">
 <link rel="manifest" href="./manifest.webmanifest"></head>
 <body>
+  <div id="vs-splash" role="presentation">
+    <img class="vs-logo" src="./icon-512.png" alt="">
+    <h1>Volley Stats IA</h1>
+    <div class="vs-club"><img src="./logos/cs-hammam-lif.png" alt="">CS Hammam-Lif</div>
+  </div>
   <div id="app"></div>
 </body>
 </html>

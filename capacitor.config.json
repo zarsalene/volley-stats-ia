@@ -1,5 +1,13 @@
 {
   "appId": "tn.cshammamlif.volleystats",
   "appName": "Volley Stats IA",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#0b0b0c",
+      "showSpinner": false
+    }
+  }
 }
